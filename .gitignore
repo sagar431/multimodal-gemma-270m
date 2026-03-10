@@ -125,3 +125,7 @@ hf_space/config.yaml
 
 # Pre-commit
 .pre-commit-config.yaml
+
+# Autoresearch
+autoresearch/results.tsv
+autoresearch/run.log
