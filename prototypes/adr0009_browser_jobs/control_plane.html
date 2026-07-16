@@ -1,0 +1,68 @@
+<main id="adr0009-prototype">
+  <style>
+    #adr0009-prototype { max-width: 980px; margin: 0 auto; color: var(--body-text-color); }
+    #adr0009-prototype .warning { padding: .8rem 1rem; border: 1px solid #d97706; border-radius: .5rem; background: #fef3c7; color: #78350f; }
+    #adr0009-prototype .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: .8rem; margin: 1rem 0; }
+    #adr0009-prototype label { display: grid; gap: .35rem; font-weight: 600; }
+    #adr0009-prototype input, #adr0009-prototype select, #adr0009-prototype button { font: inherit; padding: .65rem; }
+    #adr0009-prototype button { cursor: pointer; }
+    #adr0009-prototype pre { white-space: pre-wrap; overflow-wrap: anywhere; min-height: 5rem; padding: 1rem; border-radius: .5rem; background: #111827; color: #e5e7eb; }
+    #adr0009-prototype table { width: 100%; border-collapse: collapse; }
+    #adr0009-prototype th, #adr0009-prototype td { padding: .55rem; border-bottom: 1px solid #d1d5db; text-align: left; vertical-align: top; }
+    #adr0009-prototype .muted { opacity: .75; }
+  </style>
+
+  <h1>ADR 0009: browser-only Jobs probe</h1>
+  <p class="warning"><strong>Paid provider action.</strong> A submitted probe uses
+    <code>cpu-basic</code>. The token stays in this page's memory and is destroyed
+    by refresh or Disconnect. This throwaway prototype is not a production Studio.</p>
+
+  <section aria-labelledby="authority-heading">
+    <h2 id="authority-heading">1. Session authority</h2>
+    <div class="grid">
+      <label>Hugging Face token
+        <input id="hf-token" type="password" autocomplete="off" spellcheck="false"
+               placeholder="hf_…" aria-describedby="token-help">
+      </label>
+      <div>
+        <button id="connect" type="button">Authenticate in browser</button>
+        <button id="disconnect" type="button" disabled>Disconnect</button>
+      </div>
+    </div>
+    <p id="token-help" class="muted">Never sent to Gradio. It is used only in
+      direct browser requests to <code>huggingface.co</code>.</p>
+    <pre id="session-state" aria-live="polite">authority: absent
+namespace: —
+token field: empty
+persisted locally: no</pre>
+  </section>
+
+  <section aria-labelledby="submission-heading">
+    <h2 id="submission-heading">2. Submit and control</h2>
+    <div class="grid">
+      <label>Probe mode
+        <select id="probe-mode">
+          <option value="quick">Quick secret probe (15 seconds)</option>
+          <option value="cancel">Cancellation probe (180 seconds)</option>
+        </select>
+      </label>
+      <div>
+        <button id="submit-job" type="button" disabled>Submit paid Job</button>
+        <button id="refresh-jobs" type="button" disabled>Refresh labeled Jobs</button>
+        <button id="cancel-job" type="button" disabled>Cancel selected Job</button>
+      </div>
+    </div>
+    <p id="action-status" aria-live="polite">Authenticate to begin.</p>
+  </section>
+
+  <section aria-labelledby="runs-heading">
+    <h2 id="runs-heading">3. Provider-backed run reconstruction</h2>
+    <table>
+      <thead><tr><th>Select</th><th>Run</th><th>Status</th><th>Created</th><th>Provider</th></tr></thead>
+      <tbody id="runs"><tr><td colspan="5">No authenticated provider state.</td></tr></tbody>
+    </table>
+    <h3>Selected Job logs</h3>
+    <pre id="job-logs">No Job selected.</pre>
+  </section>
+</main>
+

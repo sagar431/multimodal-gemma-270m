@@ -1,7 +1,7 @@
 # Makefile for MLOps Multimodal Gemma Pipeline
 # Uses UV for fast package management (pip fallback available)
 
-.PHONY: help setup install train trace deploy test lint clean
+.PHONY: help setup install train trace deploy test lint clean prototype-adr0009 prototype-adr0009-test prototype-adr0009-browser-test
 
 # Default target
 help:
@@ -98,6 +98,16 @@ gradio:
 
 gradio-local:
 	python gradio_app.py
+
+# Throwaway architecture probe for docs/adr/0009-browser-authorized-public-space.md
+prototype-adr0009:
+	python prototypes/adr0009_browser_jobs/app.py
+
+prototype-adr0009-test:
+	python -m unittest discover -s prototypes/adr0009_browser_jobs/tests -v
+
+prototype-adr0009-browser-test:
+	python prototypes/adr0009_browser_jobs/tests/browser_smoke.py
 
 # ============== Testing ==============
 test:
