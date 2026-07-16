@@ -244,7 +244,7 @@ class MultimodalGemma(nn.Module):
         image_features: torch.Tensor,
         attention_mask: Optional[torch.Tensor] = None,
         labels: Optional[torch.Tensor] = None,
-    ) -> Tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
+    ) -> Tuple[torch.Tensor, torch.Tensor, Optional[torch.Tensor]]:
         """
         Merge image features with text embeddings by replacing <image> token
         with multiple image patch tokens.
@@ -264,11 +264,25 @@ class MultimodalGemma(nn.Module):
         num_image_tokens = image_features.shape[1]
         device = input_ids.device
 
+        if image_features.shape[0] != batch_size:
+            raise ValueError(
+                "input_ids and image_features must have the same batch size"
+            )
+
+        image_token_mask = input_ids == self.image_token_id
+        image_token_counts = image_token_mask.sum(dim=1)
+        if not torch.all(image_token_counts == 1):
+            counts = image_token_counts.tolist()
+            raise ValueError(
+                "Each image-bearing sample must contain exactly one <image> token; "
+                f"found counts {counts}"
+            )
+
+        if attention_mask is None:
+            attention_mask = torch.ones_like(input_ids, dtype=torch.long)
+
         # Get text embeddings
         text_embeds = self.language_model.get_input_embeddings()(input_ids)
-
-        # Find positions of <image> tokens
-        image_token_mask = (input_ids == self.image_token_id)
 
         # Calculate new sequence length (replacing 1 <image> token with num_image_tokens)
         # We assume one <image> token per sample
@@ -330,7 +344,7 @@ class MultimodalGemma(nn.Module):
         do_sample: bool = True,
         **kwargs
     ) -> torch.Tensor:
-        """Generate text with multimodal context"""
+        """Return newly generated token IDs, excluding the input prompt."""
 
         if images is not None:
             # Encode images and merge with text embeddings
@@ -351,6 +365,8 @@ class MultimodalGemma(nn.Module):
                     eos_token_id=self.tokenizer.eos_token_id,
                     **kwargs
                 )
+            # Decoder-only generation with inputs_embeds returns generated IDs
+            # without the embedded prompt. Do not apply an input-length slice.
         else:
             # Standard text-only generation
             with torch.no_grad():
@@ -364,5 +380,6 @@ class MultimodalGemma(nn.Module):
                     eos_token_id=self.tokenizer.eos_token_id,
                     **kwargs
                 )
+            outputs = outputs[:, input_ids.shape[1]:]
 
         return outputs

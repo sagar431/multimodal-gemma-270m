@@ -134,6 +134,7 @@ class LLaVADataset(Dataset):
             lambda: self._load_local_dataset(dataset_name)
         ]
 
+        failures = []
         for i, strategy in enumerate(loading_strategies):
             try:
                 logger.info(f"Trying dataset loading strategy {i+1}...")
@@ -148,11 +149,14 @@ class LLaVADataset(Dataset):
 
             except Exception as e:
                 logger.warning(f"Strategy {i+1} failed: {e}")
-                # Continue to next strategy
+                failures.append(f"strategy {i + 1}: {e}")
 
-        # If all strategies fail, create a larger dummy dataset for development
-        logger.warning("All loading strategies failed, creating larger dummy dataset...")
-        self.dataset = self._create_development_dataset()
+        details = "; ".join(failures)
+        raise RuntimeError(
+            f"Failed to load production dataset '{dataset_name}'. "
+            "Refusing to substitute dummy data. "
+            f"Loader failures: {details}"
+        )
 
     def _load_alternative_format(self, dataset_name):
         """Try alternative loading format for LLaVA dataset"""
@@ -181,17 +185,11 @@ class LLaVADataset(Dataset):
 
     def _load_local_dataset(self, dataset_name):
         """Try to load dataset from local files or alternative sources"""
-        try:
-            # Try loading with minimal parameters
-            return load_dataset(
-                dataset_name,
-                split=self.split,
-                cache_dir=self.cache_dir
-            )
-        except Exception:
-            # If local loading fails, create dummy data
-            logger.warning("Local loading failed, using dummy dataset")
-            return self._create_dummy_dataset()
+        return load_dataset(
+            dataset_name,
+            split=self.split,
+            cache_dir=self.cache_dir
+        )
 
     def _create_dummy_dataset(self):
         """Create a small dummy dataset for testing"""
@@ -471,7 +469,10 @@ class LLaVADataset(Dataset):
     def _get_fallback_sample(self, idx: int) -> Dict[str, Any]:
         """Get a fallback sample when processing fails"""
         fallback_image = self._create_fallback_image()
-        fallback_text = "Human: What do you see in this image?\nAssistant: I can see a simple image."
+        fallback_text = self.text_processor.add_image_token(
+            "Human: What do you see in this image?\nAssistant: I can see a simple image.",
+            has_image=True,
+        )
         
         return {
             "image": fallback_image,
@@ -513,6 +514,46 @@ class MultimodalCollator:
         
         # Image token for processing
         self.image_token = config.get("special_tokens", {}).get("image_token", "<image>")
+        conversation_config = config["data"].get("conversation", {})
+        self.user_prefix = conversation_config.get("user_prefix", "Human: ")
+        self.assistant_prefix = conversation_config.get(
+            "assistant_prefix", "Assistant: "
+        )
+        self.turn_separator = conversation_config.get("turn_separator", "\n")
+
+    def _assistant_response_spans(self, text: str) -> List[tuple[int, int]]:
+        """Return character spans containing assistant content, excluding roles."""
+        line_starts = [0]
+        search_from = 0
+        while self.turn_separator:
+            separator_start = text.find(self.turn_separator, search_from)
+            if separator_start < 0:
+                break
+            line_starts.append(separator_start + len(self.turn_separator))
+            search_from = separator_start + len(self.turn_separator)
+
+        turns = []
+        for start in line_starts:
+            if text.startswith(self.user_prefix, start):
+                turns.append((start, "user", start + len(self.user_prefix)))
+            elif text.startswith(self.assistant_prefix, start):
+                turns.append(
+                    (start, "assistant", start + len(self.assistant_prefix))
+                )
+
+        spans = []
+        for index, (turn_start, role, content_start) in enumerate(turns):
+            if role != "assistant":
+                continue
+            if index + 1 < len(turns):
+                next_turn_start = turns[index + 1][0]
+                content_end = max(
+                    content_start, next_turn_start - len(self.turn_separator)
+                )
+            else:
+                content_end = len(text)
+            spans.append((content_start, content_end))
+        return spans
         
     def __call__(self, batch: List[Dict[str, Any]]) -> Dict[str, torch.Tensor]:
         """Collate a batch of samples"""
@@ -554,7 +595,8 @@ class MultimodalCollator:
                 padding=True,
                 truncation=True,
                 max_length=self.max_length,
-                return_tensors="pt"
+                return_tensors="pt",
+                return_offsets_mapping=True,
             )
         except Exception as e:
             logger.error(f"Error tokenizing texts: {e}")
@@ -564,11 +606,24 @@ class MultimodalCollator:
                 "attention_mask": torch.ones(len(batch), self.max_length, dtype=torch.long)
             }
         
-        # Create labels (same as input_ids for causal LM)
+        offset_mapping = text_inputs.pop("offset_mapping", None)
+
+        # Supervise assistant responses only. Prompt, role prefix, special tokens,
+        # image token, and padding must never contribute to the language loss.
         labels = text_inputs["input_ids"].clone()
-        
-        # Mask padding tokens in labels (-100 is ignored by loss function)
-        labels[labels == self.tokenizer.pad_token_id] = -100
+        labels.fill_(-100)
+        if offset_mapping is not None:
+            for row, (text, offsets) in enumerate(zip(texts, offset_mapping)):
+                response_spans = self._assistant_response_spans(text)
+                for column, (start, end) in enumerate(offsets.tolist()):
+                    is_assistant_token = any(
+                        start >= span_start and end <= span_end
+                        for span_start, span_end in response_spans
+                    )
+                    if end > start and is_assistant_token:
+                        labels[row, column] = text_inputs["input_ids"][row, column]
+
+        labels[text_inputs["attention_mask"] == 0] = -100
         
         batch_dict = {
             "input_ids": text_inputs["input_ids"],

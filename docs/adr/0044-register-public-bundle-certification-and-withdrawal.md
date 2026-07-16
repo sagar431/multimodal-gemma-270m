@@ -1,0 +1,3 @@
+# Register public Bundle certification and withdrawal
+
+Because content digests prove integrity but not Studio approval, Publication Gate will add an append-only record in a public Studio-owned Hub registry linking Bundle digest and revision to Foundation lineage, Functional Gate evidence, and certification time. Supported loaders and official demos verify the registry before displaying certification; private Bundles remain unlisted, and abuse action adds a superseding `WITHDRAWN` record that removes Studio certification and official demo support without claiming deletion power over a user-owned repository.

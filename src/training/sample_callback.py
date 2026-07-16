@@ -123,9 +123,7 @@ class SampleGenerationCallback(Callback):
                 )
             
             # Decode
-            input_length = input_ids.shape[1]
-            generated_tokens = outputs[0][input_length:]
-            response = model.tokenizer.decode(generated_tokens, skip_special_tokens=True)
+            response = model.tokenizer.decode(outputs[0], skip_special_tokens=True)
             
             return response.strip()
             

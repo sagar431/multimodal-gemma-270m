@@ -1,0 +1,3 @@
+# Enforce a user-approved spending limit for every full run
+
+Before starting a metered run, the Studio will show estimated duration, a live provider Price Snapshot, expected cost, and cost/time ceilings that the user must explicitly approve. Because the provider exposes timeout rather than a direct dollar cap, the Studio converts cost into a conservative runtime with startup, checkpoint, and shutdown margin; a pre-submit price change invalidates authorization, while actual provider usage is reported afterward. Exhausting a ceiling records `LIMIT_REACHED`, creates no Bundle or completed-run evaluation, and only best-effort preserves recovery state; limits never auto-extend and continuing requires new authorization.

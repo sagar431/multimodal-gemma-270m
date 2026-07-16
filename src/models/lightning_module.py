@@ -224,11 +224,8 @@ class MultimodalGemmaLightning(L.LightningModule):
         
         # Decode generated text
         generated_text = []
-        for i, output in enumerate(outputs):
-            # Remove input tokens from output
-            input_length = batch["input_ids"][i].shape[0]
-            generated_tokens = output[input_length:]
-            text = self.model.tokenizer.decode(generated_tokens, skip_special_tokens=True)
+        for output in outputs:
+            text = self.model.tokenizer.decode(output, skip_special_tokens=True)
             generated_text.append(text)
         
         return {

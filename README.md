@@ -1,5 +1,11 @@
 # Multimodal Gemma-270M MLOps Project
 
+> **Studio evolution and coding-agent handoff:** Read
+> [START_HERE.md](START_HERE.md) before planning or modifying this repository.
+> It contains the current Lambda-first architecture, accepted decision index,
+> dirty-worktree warning, and exact next milestone. The legacy experiment below
+> remains historical context and is not the current product specification.
+
 [![Train & Deploy](https://github.com/sagar431/multimodal-gemma-270m/actions/workflows/train_deploy.yml/badge.svg)](https://github.com/sagar431/multimodal-gemma-270m/actions/workflows/train_deploy.yml)
 [![HuggingFace Space](https://img.shields.io/badge/🤗-HuggingFace%20Space-yellow)](https://huggingface.co/spaces/sagar007/Multimodal-Gemma)
 [![Model](https://img.shields.io/badge/🤗-Model%20Checkpoint-blue)](https://huggingface.co/sagar007/multimodal-gemma-270m-checkpoints)

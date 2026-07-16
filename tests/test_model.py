@@ -40,21 +40,23 @@ class TestVisionProjector:
         from src.models.projectors import VisionProjector
         
         projector = VisionProjector(
-            vision_hidden_size=768,
-            language_hidden_size=2048,
-            num_hidden_layers=2
+            vision_dim=768,
+            language_dim=2048,
+            hidden_dim=1024,
         )
         
-        assert projector is not None
+        assert projector.fc1.in_features == 768
+        assert projector.fc1.out_features == 1024
+        assert projector.fc2.out_features == 2048
     
     def test_projector_forward(self):
         """Test projector forward pass"""
         from src.models.projectors import VisionProjector
         
         projector = VisionProjector(
-            vision_hidden_size=768,
-            language_hidden_size=2048,
-            num_hidden_layers=2
+            vision_dim=768,
+            language_dim=2048,
+            hidden_dim=1024,
         )
         
         # Create dummy input

@@ -354,7 +354,6 @@ with gr.Blocks(css=css, title="Multimodal Gemma-270M", theme=gr.themes.Soft()) a
                 label="💬 Chat with Image",
                 height=400,
                 show_label=True,
-                type="messages"
             )
             
             question_input = gr.Textbox(
